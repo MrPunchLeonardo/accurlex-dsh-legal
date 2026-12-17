@@ -6,14 +6,30 @@
 
 ## 安装或更新
 
-在已经安装 DSH CLI 的环境，将 bundle 安装到实际使用的 profile，然后重启该 profile：
+### DeepSeek Harness 桌面版
 
-```powershell
+从 npm 安装过插件的用户，请打开「插件」→「已安装」→ `@accurlex/dsh-legal`，选择「更新到 0.2.1」。如果没有看到更新，打开「版本」并点击「重新检查」。按提示重启后，确认插件版本为 0.2.1。
+
+首次安装时，打开「插件」→「添加插件」→「安装第三方插件」，在「包名或地址」中填写 `@accurlex/dsh-legal@0.2.1` 并确认安装。
+
+如果习惯使用终端，请先启动一次桌面版，确认已启用桌面版自带的 `dsh` 命令，再完全退出桌面版。运行以下命令后重新打开应用。
+
+```bash
+dsh plugin --profile desktop add @accurlex/dsh-legal@0.2.1
+```
+
+独立安装的 npm 版 `dsh` 无法管理桌面配置。如果提示 `managed exclusively by the Electron application`，请回到桌面版「插件」页操作。参见 [官方桌面版命令说明](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/apps/desktop/README.zh.md#内置命令运行时) 和 [插件更新说明](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-plugin-manager/README.zh.md#更新组合包)。
+
+### Web 版及其他配置
+
+桌面版、Web 版和 headless 分别管理插件。使用 Web 版的用户在已安装 DSH CLI 的环境中运行以下命令。
+
+```bash
 dsh plugin --profile web add @accurlex/dsh-legal@0.2.1
 dsh web
 ```
 
-使用 headless 时，将 web 换成 headless。各 profile 的安装相互独立；demo 仅用于注册和配置检查，不作为完整 Agent 的运行环境。桌面版的安装入口以宿主版本为准。
+使用 headless 时，将上面两行的 `web` 换成 `headless`。安装后重启对应配置。demo 仅用于注册和配置检查。
 
 源码：[MrPunchLeonardo/accurlex-dsh-legal](https://github.com/MrPunchLeonardo/accurlex-dsh-legal)。本包遵循 `dsh.bundle.patch` 格式，安装时不执行构建或注册脚本，插件加载阶段不联网、不发送短信、不读取凭证。参考 [DSH 官方打包与安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)。
 
