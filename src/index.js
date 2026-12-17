@@ -54,6 +54,9 @@ const outputSchema = {
 };
 
 function renderResult(_args, value) {
+  if (value?.error?.code === 'contract_json_parse_error') {
+    return [{ type: 'text', text: value.error.message + '\n\n' + value.content }];
+  }
   const content = typeof value?.content === 'string' && value.content
     ? value.content
     : JSON.stringify(value ?? {}, null, 2);
@@ -140,7 +143,12 @@ function parseContractResult(content) {
   if (fenced) candidates.push(fenced[1].trim());
   for (const candidate of candidates) {
     try {
-      return JSON.parse(candidate);
+      const doc = JSON.parse(candidate);
+      if (typeof doc?.metadata?.overall_comment !== 'string' || !Array.isArray(doc.revisions)) continue;
+      if (!doc.revisions.length && !doc.metadata.overall_comment.trim()) continue;
+      if (doc.revisions.every(item => item &&
+        ['original', 'revised', 'comment', 'author'].every(field => typeof item[field] === 'string')
+        && item.original.trim() && item.revised.trim())) return doc;
     } catch {
       // Try the next representation, then report a stable parse error to the caller.
     }
@@ -163,14 +171,14 @@ function projectContract(response, meta, toolName) {
     return {
       ok: false,
       tool: toolName,
-      content: '合同审查 JSON 模式的上游结果无法解析为 JSON，已保留原始文本。',
+      content,
       output_mode: meta.outputMode,
       result: null,
       original_content: response.originalContent || null,
       error: {
         status: 502,
         code: 'contract_json_parse_error',
-        message: '上游结果不是有效 JSON。',
+        message: '合同审查结果无法解析为有效的修订 JSON。以下为收到的原始文本，请人工核对。',
       },
     };
   }

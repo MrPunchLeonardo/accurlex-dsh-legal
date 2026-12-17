@@ -270,6 +270,7 @@ describe('合同审查 output_mode 和 NDJSON', () => {
         JSON.stringify({ original_content: '合成参考条款' }),
         JSON.stringify({ data: '自然语言' }),
         JSON.stringify({ data: '审查意见' }),
+        'OVER!!!!!!!!!!!!!!',
       ]);
     }, async (server) => {
       const result = await getTool('accurlex_contract_review').execute({
@@ -289,12 +290,13 @@ describe('合同审查 output_mode 和 NDJSON', () => {
     await withServer(async (request) => {
       assert.equal(request.body.stream, true);
       if (request.body.output_mode === 'normal') {
-        return ndjsonResponse([JSON.stringify({ data: '显式 normal' })]);
+        return ndjsonResponse([JSON.stringify({ data: '显式 normal' }), 'OVER!!!!!!!!!!!!!!']);
       }
       assert.equal(request.body.output_mode, 'json');
       return ndjsonResponse([
         JSON.stringify({ data: '{"metadata":{"overall_comment":"总体意见"},' }),
-        JSON.stringify({ data: '"revisions":[{"original":"原条款","revised":"建议条款"}]}' }),
+        JSON.stringify({ data: '"revisions":[{"original":"原条款","revised":"建议条款","comment":"说明","author":"审查人"}]}' }),
+        'OVER!!!!!!!!!!!!!!',
       ]);
     }, async (server) => {
       const normal = await getTool('accurlex_contract_review').execute({
@@ -315,14 +317,14 @@ describe('合同审查 output_mode 和 NDJSON', () => {
       assert.equal(json.output_mode, 'json');
       assert.deepEqual(json.result, {
         metadata: { overall_comment: '总体意见' },
-        revisions: [{ original: '原条款', revised: '建议条款' }],
+        revisions: [{ original: '原条款', revised: '建议条款', comment: '说明', author: '审查人' }],
       });
       assert.equal(server.requests.length, 2);
     });
   });
 
   test('reports invalid JSON mode result instead of inventing a structure', async () => {
-    await withServer(async () => ndjsonResponse([JSON.stringify({ data: '不是 JSON 的合成文本' })]), async () => {
+    await withServer(async () => ndjsonResponse([JSON.stringify({ data: '不是 JSON 的合成文本' }), 'OVER!!!!!!!!!!!!!!']), async () => {
       const result = await getTool('accurlex_contract_review').execute({
         contract_text: '合成合同',
         standpoint: '甲方',
@@ -330,7 +332,8 @@ describe('合同审查 output_mode 和 NDJSON', () => {
       }, execution());
       assert.equal(result.ok, false);
       assert.equal(result.error.code, 'contract_json_parse_error');
-      assert.match(result.content, /无法解析/);
+      assert.equal(result.content, '不是 JSON 的合成文本');
+      assert.match(getTool('accurlex_contract_review').output.render({}, result)[0].text, /无法解析[\s\S]*不是 JSON 的合成文本/);
     });
   });
 });

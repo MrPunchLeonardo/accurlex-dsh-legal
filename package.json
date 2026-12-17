@@ -1,6 +1,6 @@
 {
   "name": "@accurlex/dsh-legal",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": false,
   "description": "accurLex 法律工具：在 DeepSeek Harness 对话中短信开通并自动连接 API，完整材料法律问答、法条检索、文书起草与合同审查",
   "keywords": [

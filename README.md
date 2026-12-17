@@ -9,7 +9,7 @@
 在已经安装 DSH CLI 的环境，将 bundle 安装到实际使用的 profile，然后重启该 profile：
 
 ```powershell
-dsh plugin --profile web add @accurlex/dsh-legal@0.2.0
+dsh plugin --profile web add @accurlex/dsh-legal@0.2.1
 dsh web
 ```
 
@@ -115,6 +115,10 @@ toolCallTimeoutMs 默认600000（10分钟），映射 DSH 原生 timeoutMs，取
 ```
 
 业务接口使用 stream: true，插件完整接收 JSON／NDJSON、忽略 heartbeat 并聚合结果，最终返回一次，不在聊天中逐 token 输出。original_content 保留在结构化结果中。
+
+0.2.1 修复了合同审查在最后一行报 invalid_ndjson 的问题。合同流以 `OVER!!!!!!!!!!!!!!`（14 个感叹号）结束，标记可单独成行，也可紧接末帧。插件只移除响应末尾的标记。缺少结束标记时报告 incomplete_stream，明确以 application/json 返回的单个 JSON 对象仍兼容。
+
+问答、合同审查和文书起草必须有生成正文，法条检索可以只返回法条。HTTP 200 中的业务错误也会返回 ok: false。传输完整但修订 JSON 解析失败时，content 保留收到的文本，result 为 null，error.code 为 contract_json_parse_error。调用方应先检查 ok，再使用结构化结果。插件不会因报错自动重发计费请求。升级无法重放以前的调用。
 
 合同审查默认 output_mode: normal；已有 json 模式仍可显式调用并解析结果。插件不实现原文定位、Word 修订或自动替换，Agent 不应声称已经修改用户文件。起草和检索优先用 canonical prompt，已有别名保持原行为。
 

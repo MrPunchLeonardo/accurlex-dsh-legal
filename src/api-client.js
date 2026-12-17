@@ -60,7 +60,8 @@ function apiOrigin(value) {
 function extractRemoteError(text, contentType, status, body) {
   let parsed;
   try {
-    parsed = parseResponseBody(text, contentType).value;
+    const response = parseResponseBody(text, contentType);
+    parsed = response.remoteError ?? response.value;
   } catch {
     parsed = null;
   }
@@ -118,6 +119,9 @@ export async function requestAccurLex({
   try {
     text = await response.text();
   } catch (error) {
+    if (signal?.aborted || error?.name === 'AbortError') {
+      throw new AccurLexError('cancelled', '工具调用已取消。', { status: 499, cause: error });
+    }
     throw new AccurLexError('response_read_error', '读取 accurLex 响应失败。', { status: response.status, cause: error });
   }
 
@@ -132,7 +136,9 @@ export async function requestAccurLex({
 
   let parsed;
   try {
-    parsed = parseResponseBody(text, contentType);
+    parsed = parseResponseBody(text, contentType, {
+      contractStream: path === '/v1/contracts_review' && body?.stream === true,
+    });
   } catch (error) {
     if (error instanceof ResponseParseError) {
       throw new AccurLexError(error.code, error.message, { status: response.status, cause: error });
@@ -146,6 +152,13 @@ export async function requestAccurLex({
       `accurLex API 返回 ${code}（HTTP ${response.status}）。`,
       { status: response.status },
     );
+  }
+  if (path === '/v1/account_usage') {
+    if (!Array.isArray(parsed.value?.summary) || !Array.isArray(parsed.value?.recent)) {
+      throw new AccurLexError('invalid_usage_response', '用量查询未返回有效的统计和明细。');
+    }
+  } else if (!parsed.data.trim() && !(path === '/v1/law_search' && parsed.originalContent.trim())) {
+    throw new AccurLexError('empty_response', '未收到有效的业务结果。');
   }
   return parsed;
 }
